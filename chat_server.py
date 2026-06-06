@@ -85,7 +85,13 @@ async def chat_completions(request: Request):
                         "choices": [{
                             "delta": {"content": chunk.text},
                             "finish_reason": chunk.finish_reason
-                        }]
+                        }],
+                        "usage": {
+                            "prompt_tokens": chunk.prompt_tokens,
+                            "prompt_tps": chunk.prompt_tps,
+                            "completion_tokens": chunk.generation_tokens,
+                            "generation_tps": chunk.generation_tps
+                        }
                     }
                     yield f"data: {json.dumps(data)}\n\n"
                 # End of stream marker
@@ -106,8 +112,19 @@ async def chat_completions(request: Request):
         # Non-streaming implementation
         try:
             full_text = ""
+            last_chunk = None
             for chunk in stream_generate(model, tokenizer, prompt=prompt, max_tokens=max_tokens, sampler=sampler):
                 full_text += chunk.text
+                last_chunk = chunk
+            
+            usage = {}
+            if last_chunk is not None:
+                usage = {
+                    "prompt_tokens": last_chunk.prompt_tokens,
+                    "prompt_tps": last_chunk.prompt_tps,
+                    "completion_tokens": last_chunk.generation_tokens,
+                    "generation_tps": last_chunk.generation_tps
+                }
             
             return {
                 "choices": [{
@@ -116,7 +133,8 @@ async def chat_completions(request: Request):
                         "content": full_text
                     },
                     "finish_reason": "stop"
-                }]
+                }],
+                "usage": usage
             }
         except Exception as e:
             return {

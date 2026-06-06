@@ -809,6 +809,18 @@
                                 contentDiv.querySelectorAll('pre code').forEach((block) => {
                                     hljs.highlightElement(block);
                                 });
+                                
+                                // Update real-time speed/token metrics if available
+                                if (parsed.usage && parsed.usage.generation_tps) {
+                                    const speedDiv = responseElement.querySelector('.message-speed');
+                                    if (speedDiv) {
+                                        speedDiv.style.display = 'flex';
+                                        const tps = parsed.usage.generation_tps.toFixed(1);
+                                        const count = parsed.usage.completion_tokens;
+                                        speedDiv.innerHTML = `<i class="fa-solid fa-gauge-high" style="color: var(--accent-primary);"></i> <span>${tps} tok/s | ${count} tokens</span>`;
+                                    }
+                                }
+                                
                                 chatHistory.scrollTop = chatHistory.scrollHeight;
                             } catch (e) {
                                 // Ignore json parse errors for incomplete chunks
@@ -870,6 +882,13 @@
             avatarDiv.className = 'message-avatar';
             avatarDiv.innerHTML = role === 'user' ? '<i class="fa-regular fa-user"></i>' : '<i class="fa-solid fa-bolt"></i>';
             
+            const bubbleWrapper = document.createElement('div');
+            bubbleWrapper.className = 'bubble-wrapper';
+            bubbleWrapper.style.display = 'flex';
+            bubbleWrapper.style.flexDirection = 'column';
+            bubbleWrapper.style.gap = '6px';
+            bubbleWrapper.style.maxWidth = '100%';
+            
             const contentDiv = document.createElement('div');
             contentDiv.className = 'message-content';
             
@@ -887,8 +906,23 @@
                 });
             }
             
+            bubbleWrapper.appendChild(contentDiv);
+            
+            if (role === 'model') {
+                const speedDiv = document.createElement('div');
+                speedDiv.className = 'message-speed';
+                speedDiv.style.fontSize = '0.75rem';
+                speedDiv.style.color = 'var(--text-secondary)';
+                speedDiv.style.paddingLeft = '6px';
+                speedDiv.style.display = 'none'; // hidden by default
+                speedDiv.style.alignItems = 'center';
+                speedDiv.style.gap = '6px';
+                speedDiv.innerHTML = `<i class="fa-solid fa-gauge-high"></i> <span>0.0 tok/s</span>`;
+                bubbleWrapper.appendChild(speedDiv);
+            }
+            
             msgDiv.appendChild(avatarDiv);
-            msgDiv.appendChild(contentDiv);
+            msgDiv.appendChild(bubbleWrapper);
             chatHistory.appendChild(msgDiv);
             chatHistory.scrollTop = chatHistory.scrollHeight;
             
