@@ -1,5 +1,5 @@
 [project]
-name = "mac-llm-optimization-lab"
+name = "mac-vllm-project"
 version = "0.1.0"
 description = "A laboratory for LLM quantization, evaluation, serving and load testing on macOS M4"
 readme = "README.md"
