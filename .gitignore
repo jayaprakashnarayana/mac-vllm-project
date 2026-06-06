@@ -14,6 +14,8 @@ models/
 
 # Benchmark & test reports
 benchmarks.json
+benchmarks.csv
+benchmarks.html
 guidellm_report.txt
 
 # macOS system files

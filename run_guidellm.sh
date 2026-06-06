@@ -39,7 +39,9 @@ $VENV_BIN/guidellm benchmark \
   --profile "throughput" \
   --rate 4 \
   --max-seconds 15 \
-  --data "kind=synthetic_text,prompt_tokens=256,output_tokens=128"
+  --data "kind=synthetic_text,prompt_tokens=256,output_tokens=128" \
+  --outputs "json,csv,html" \
+  --output-dir "."
 
 echo ""
 echo "=== Benchmarking complete! ==="

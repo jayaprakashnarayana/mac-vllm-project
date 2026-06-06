@@ -47,6 +47,16 @@ async def get_index():
     except Exception as e:
         return f"HTML File Not Found: {e}"
 
+@app.get("/benchmarks.html", response_class=HTMLResponse)
+async def get_benchmarks():
+    try:
+        dir_path = os.path.dirname(os.path.realpath(__file__))
+        benchmarks_path = os.path.join(dir_path, "benchmarks.html")
+        with open(benchmarks_path, "r") as f:
+            return f.read()
+    except Exception as e:
+        return f"<html><head><title>Benchmarks Not Found</title><style>body {{ font-family: sans-serif; padding: 40px; background: #f9f8f6; color: #191919; }} code {{ background: #f3f0ea; padding: 3px 6px; border-radius: 4px; }}</style></head><body><h2>Benchmarks HTML File Not Found</h2><p>Please run the benchmarks first using <code>./run_guidellm.sh</code> to generate the report file.</p><p>Error detail: {e}</p></body></html>"
+
 @app.get("/v1/models")
 async def get_models():
     return {
@@ -71,8 +81,27 @@ async def chat_completions(request: Request):
     top_p = body.get("top_p", 1.0)
     sampler = make_sampler(temp=temperature, top_p=top_p)
     
+    # Clean and sanitize messages to ensure content is always a string
+    cleaned_messages = []
+    for msg in messages:
+        content = msg.get("content", "")
+        if isinstance(content, list):
+            text_parts = []
+            for part in content:
+                if isinstance(part, dict) and "text" in part:
+                    text_parts.append(part["text"])
+                elif isinstance(part, str):
+                    text_parts.append(part)
+            content = "\n".join(text_parts)
+        elif not isinstance(content, str):
+            content = str(content) if content is not None else ""
+        cleaned_messages.append({
+            "role": msg.get("role", "user"),
+            "content": content
+        })
+
     # Render chat messages using the model's tokenizer chat template
-    prompt = tokenizer.apply_chat_template(messages, add_generation_prompt=True)
+    prompt = tokenizer.apply_chat_template(cleaned_messages, add_generation_prompt=True)
     
     if stream:
         async def event_generator():
