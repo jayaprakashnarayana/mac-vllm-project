@@ -1,0 +1,20 @@
+# Virtual environment
+.venv/
+__pycache__/
+*.pyc
+
+# Local LLM Models (weights are too large for git)
+qwen2.5-0.5b-mlx-4bit/
+Qwen2.5-0.5B-Instruct/
+models/
+*.bin
+*.safetensors
+*.pt
+*.pth
+
+# Benchmark & test reports
+benchmarks.json
+guidellm_report.txt
+
+# macOS system files
+.DS_Store

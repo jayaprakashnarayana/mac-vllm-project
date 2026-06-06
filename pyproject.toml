@@ -1,0 +1,17 @@
+[project]
+name = "mac-llm-optimization-lab"
+version = "0.1.0"
+description = "A laboratory for LLM quantization, evaluation, serving and load testing on macOS M4"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "llmcompressor>=0.1.0",
+    "lm-eval[api]>=0.4.12",
+    "mlx-lm>=0.13.0",
+    "guidellm>=0.1.1",
+    "torch>=2.2.0",
+    "transformers>=4.40.0",
+    "fastapi>=0.110.0",
+    "uvicorn>=0.28.0",
+    "httpx>=0.27.0"
+]

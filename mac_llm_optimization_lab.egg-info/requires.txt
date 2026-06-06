@@ -1,0 +1,6 @@
+llmcompressor>=0.1.0
+lm-eval[api]>=0.4.12
+mlx-lm>=0.13.0
+guidellm>=0.1.1
+torch>=2.2.0
+transformers>=4.40.0

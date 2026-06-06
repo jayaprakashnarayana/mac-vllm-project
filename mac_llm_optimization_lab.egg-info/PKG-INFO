@@ -1,0 +1,12 @@
+Metadata-Version: 2.4
+Name: mac-llm-optimization-lab
+Version: 0.1.0
+Summary: A laboratory for LLM quantization, evaluation, serving and load testing on macOS M4
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: llmcompressor>=0.1.0
+Requires-Dist: lm-eval[api]>=0.4.12
+Requires-Dist: mlx-lm>=0.13.0
+Requires-Dist: guidellm>=0.1.1
+Requires-Dist: torch>=2.2.0
+Requires-Dist: transformers>=4.40.0

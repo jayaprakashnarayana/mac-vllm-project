@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M4 Max LLM Playground</title>
+    <!-- Google Fonts: Outfit, Inter, Fira Code -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Marked & Highlight.js for Markdown and Code Highlighting -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #080b11;
+            --panel-bg: rgba(17, 22, 34, 0.75);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --accent-primary: #6366f1;
+            --accent-secondary: #4f46e5;
+            --accent-glow: rgba(99, 102, 241, 0.15);
+            --user-bubble: linear-gradient(135deg, #6366f1, #4f46e5);
+            --model-bubble: rgba(255, 255, 255, 0.03);
+            --card-hover: rgba(255, 255, 255, 0.02);
+            --font-display: 'Outfit', 'Inter', sans-serif;
+            --font-sans: 'Inter', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(79, 70, 229, 0.08) 0px, transparent 50%);
+        }
+
+        /* App Container */
+        .app-container {
+            width: 95vw;
+            height: 90vh;
+            max-width: 1200px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            display: flex;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 100px rgba(99, 102, 241, 0.05);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            background: rgba(10, 13, 20, 0.5);
+        }
+
+        .sidebar-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 38px;
+            height: 38px;
+            background: var(--user-bubble);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .logo-text h1 {
+            font-family: var(--font-display);
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .logo-text span {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            display: block;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .model-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .model-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #10b981;
+        }
+
+        .model-name {
+            font-size: 0.85rem;
+            font-weight: 500;
+            word-break: break-all;
+            color: var(--text-primary);
+        }
+
+        .model-meta {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .action-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .action-btn:hover {
+            background: var(--card-hover);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .sidebar-footer {
+            padding: 20px;
+            border-top: 1px solid var(--border-color);
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Chat Main Area */
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: transparent;
+        }
+
+        .chat-header {
+            height: 87px;
+            padding: 0 32px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chat-title h2 {
+            font-family: var(--font-display);
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .chat-title p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* Chat Scroll Area */
+        .chat-history {
+            flex: 1;
+            padding: 32px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Custom Scrollbar */
+        .chat-history::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-history::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-history::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        .chat-history::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Chat Welcome Screen */
+        .welcome-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            max-width: 600px;
+            margin: 0 auto;
+            gap: 32px;
+        }
+
+        .welcome-header h3 {
+            font-family: var(--font-display);
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #ffffff, #9ca3af);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .welcome-header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .suggestion-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            width: 100%;
+        }
+
+        .suggestion-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 18px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .suggestion-card:hover {
+            border-color: rgba(99, 102, 241, 0.4);
+            background: rgba(99, 102, 241, 0.02);
+            transform: translateY(-2px);
+        }
+
+        .suggestion-card i {
+            color: var(--accent-primary);
+            font-size: 1.1rem;
+        }
+
+        .suggestion-card h4 {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .suggestion-card p {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        /* Message Bubbles */
+        .message {
+            display: flex;
+            gap: 16px;
+            max-width: 85%;
+            animation: fadeInUp 0.3s ease forwards;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message.model {
+            align-self: flex-start;
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .message.user .message-avatar {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .message.model .message-avatar {
+            background: var(--user-bubble);
+            color: white;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.2);
+        }
+
+        .message-content {
+            border-radius: 18px;
+            padding: 14px 20px;
+            font-size: 0.92rem;
+            line-height: 1.6;
+            word-break: break-word;
+        }
+
+        .message.user .message-content {
+            background: var(--user-bubble);
+            color: white;
+            border-top-right-radius: 4px;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.15);
+        }
+
+        .message.model .message-content {
+            background: var(--model-bubble);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-top-left-radius: 4px;
+        }
+
+        /* Markdown rendering styles within message content */
+        .message-content p {
+            margin-bottom: 12px;
+            line-height: 1.6;
+        }
+
+        .message-content p:last-child {
+            margin-bottom: 0;
+        }
+
+        .message-content ul {
+            list-style-type: disc;
+            margin-bottom: 12px;
+            padding-left: 24px;
+        }
+
+        .message-content ol {
+            list-style-type: decimal;
+            margin-bottom: 12px;
+            padding-left: 24px;
+        }
+
+        .message-content li {
+            margin-bottom: 6px;
+            line-height: 1.5;
+        }
+
+        .message-content h1, 
+        .message-content h2, 
+        .message-content h3, 
+        .message-content h4 {
+            margin-top: 18px;
+            margin-bottom: 8px;
+            font-family: var(--font-display);
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .message-content h1 { font-size: 1.3rem; }
+        .message-content h2 { font-size: 1.15rem; }
+        .message-content h3 { font-size: 1.05rem; }
+        .message-content h4 { font-size: 0.95rem; }
+
+        .message-content blockquote {
+            border-left: 4px solid var(--accent-primary);
+            background: rgba(255, 255, 255, 0.02);
+            padding: 8px 16px;
+            margin: 12px 0;
+            border-radius: 4px;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        /* Typing indicator */
+        .typing-bubble {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 12px 18px !important;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        /* Code Block Styling */
+        .message-content pre {
+            background: #0d1117 !important;
+            border-radius: 12px;
+            padding: 16px;
+            margin: 12px 0;
+            overflow-x: auto;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .message-content code {
+            font-family: 'Fira Code', 'Courier New', Courier, monospace;
+            font-size: 0.85rem;
+        }
+
+        .message-content pre code {
+            background: transparent !important;
+            padding: 0;
+            border-radius: 0;
+        }
+
+        /* Style inline code differently */
+        .message-content :not(pre) > code {
+            background: rgba(255, 255, 255, 0.06);
+            padding: 3px 6px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            color: #f43f5e;
+            font-weight: 500;
+        }
+
+        /* Input Panel */
+        .input-panel {
+            padding: 24px 32px 32px 32px;
+            background: transparent;
+        }
+
+        .input-wrapper {
+            position: relative;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            padding: 8px 8px 8px 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-wrapper:focus-within {
+            border-color: rgba(99, 102, 241, 0.5);
+            box-shadow: 0 10px 35px var(--accent-glow);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .input-wrapper input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 0.95rem;
+            padding: 12px 0;
+            outline: none;
+        }
+
+        .input-wrapper input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .send-btn {
+            width: 44px;
+            height: 44px;
+            background: var(--user-bubble);
+            border: none;
+            border-radius: 14px;
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(99, 102, 241, 0.2);
+        }
+
+        .send-btn:hover {
+            transform: scale(1.03);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .send-btn:disabled {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* Responsiveness */
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+            .app-container {
+                width: 100vw;
+                height: 100vh;
+                border-radius: 0;
+                border: none;
+            }
+            .chat-history {
+                padding: 20px;
+            }
+            .input-panel {
+                padding: 16px 20px 24px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-bolt"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>M4 Max Lab</h1>
+                    <span>Local AI Server</span>
+                </div>
+            </div>
+            
+            <div class="sidebar-content">
+                <div>
+                    <div class="section-title">Active Model</div>
+                    <div class="model-card">
+                        <div class="model-status">
+                            <span class="status-dot"></span>
+                            <span>Online</span>
+                        </div>
+                        <div class="model-name" id="served-model-name">Loading...</div>
+                        <div class="model-meta">mlx-lm server (Port 8000)</div>
+                    </div>
+                </div>
+                
+                <div>
+                    <div class="section-title">System Info</div>
+                    <div class="model-card" style="font-size: 0.8rem; line-height: 1.6; color: var(--text-secondary);">
+                        <div><strong style="color: var(--text-primary);">Chip:</strong> Apple M4 Max</div>
+                        <div><strong style="color: var(--text-primary);">RAM:</strong> 36 GB Unified</div>
+                        <div><strong style="color: var(--text-primary);">Serving:</strong> 4-bit Quantized</div>
+                    </div>
+                </div>
+
+                <button class="action-btn" id="clear-chat-btn" style="margin-top: auto;">
+                    <i class="fa-regular fa-trash-can"></i> Clear Chat
+                </button>
+            </div>
+
+            <div class="sidebar-footer">
+                <i class="fa-regular fa-circle-question"></i>
+                <span>Fast local inference</span>
+            </div>
+        </div>
+
+        <!-- Chat Area -->
+        <div class="chat-main">
+            <!-- Header -->
+            <div class="chat-header">
+                <div class="chat-title">
+                    <h2 id="header-model-title">Local Chatbot</h2>
+                    <p>Powered by local Apple Silicon GPU</p>
+                </div>
+            </div>
+
+            <!-- Messages Scroll Area -->
+            <div class="chat-history" id="chat-history">
+                <!-- Welcome Screen -->
+                <div class="welcome-screen" id="welcome-screen">
+                    <div class="welcome-header">
+                        <h3>M4 Max LLM Playground</h3>
+                        <p>Ask anything. Your data stays completely offline, processed locally on-device.</p>
+                    </div>
+                    
+                    <div class="suggestion-grid">
+                        <div class="suggestion-card" onclick="usePrompt('Write a fast Fibonacci function in Python.')">
+                            <i class="fa-solid fa-code"></i>
+                            <h4>Coding Help</h4>
+                            <p>Write a fast Fibonacci function in Python.</p>
+                        </div>
+                        <div class="suggestion-card" onclick="usePrompt('Explain unified memory on Apple Silicon.')">
+                            <i class="fa-solid fa-microchip"></i>
+                            <h4>Tech Concept</h4>
+                            <p>Explain unified memory on Apple Silicon.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Panel -->
+            <div class="input-panel">
+                <form id="chat-form">
+                    <div class="input-wrapper">
+                        <input type="text" id="user-input" placeholder="Message your local model..." autocomplete="off">
+                        <button type="submit" class="send-btn" id="send-btn">
+                            <i class="fa-solid fa-arrow-up"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const chatHistory = document.getElementById('chat-history');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const servedModelName = document.getElementById('served-model-name');
+        const headerModelTitle = document.getElementById('header-model-title');
+        const clearChatBtn = document.getElementById('clear-chat-btn');
+        const sendBtn = document.getElementById('send-btn');
+
+        // Points to our unified local server
+        const API_URL = '/v1';
+
+        let chatMessages = [];
+
+        // Check active model on startup
+        async function fetchActiveModel() {
+            try {
+                const response = await fetch(`${API_URL}/models`);
+                const data = await response.json();
+                if (data.data && data.data.length > 0) {
+                    const modelId = data.data[0].id;
+                    servedModelName.textContent = modelId.split('/').pop();
+                    headerModelTitle.textContent = modelId.split('/').pop();
+                } else {
+                    servedModelName.textContent = "mlx-community/Qwen2.5-0.5B-Instruct-4bit";
+                }
+            } catch (error) {
+                console.error("Error fetching model info:", error);
+                servedModelName.textContent = "Offline (Check serve_mlx.sh)";
+                servedModelName.style.color = "#ef4444";
+                document.querySelector('.status-dot').style.backgroundColor = "#ef4444";
+                document.querySelector('.status-dot').style.boxShadow = "0 0 10px #ef4444";
+            }
+        }
+
+        fetchActiveModel();
+
+        // Helper to trigger predefined prompts
+        function usePrompt(text) {
+            userInput.value = text;
+            chatForm.dispatchEvent(new Event('submit'));
+        }
+
+        // Handle Form Submit
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const query = userInput.value.trim();
+            if (!query) return;
+
+            // Hide welcome screen
+            if (welcomeScreen) {
+                welcomeScreen.style.display = 'none';
+            }
+
+            // Append User Message
+            appendMessage('user', query);
+            userInput.value = '';
+            
+            // Prepare Messages for API
+            chatMessages.push({ role: 'user', content: query });
+
+            // Disable UI during processing
+            userInput.disabled = true;
+            sendBtn.disabled = true;
+
+            // Create placeholder for assistant response
+            const responseElement = appendMessage('model', '', true);
+            const contentDiv = responseElement.querySelector('.message-content');
+            
+            try {
+                // Fetch streaming chat completions
+                const response = await fetch(`${API_URL}/chat/completions`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        model: servedModelName.textContent === "Offline (Check serve_mlx.sh)" ? "default" : servedModelName.textContent,
+                        messages: chatMessages,
+                        stream: true
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server returned HTTP ${response.status}`);
+                }
+
+                // Remove typing dots and prepare for text
+                contentDiv.classList.remove('typing-bubble');
+                contentDiv.innerHTML = '';
+                
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder('utf-8');
+                let rawBuffer = '';
+                let fullText = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    rawBuffer += decoder.decode(value, { stream: true });
+                    const lines = rawBuffer.split('\n');
+                    
+                    // Keep the last partial line in the buffer
+                    rawBuffer = lines.pop() || '';
+
+                    for (const line of lines) {
+                        const cleanLine = line.trim();
+                        if (cleanLine.startsWith('data: ')) {
+                            const dataStr = cleanLine.substring(6);
+                            if (dataStr === '[DONE]') continue;
+                            try {
+                                const parsed = JSON.parse(dataStr);
+                                const token = parsed.choices[0].delta.content || '';
+                                fullText += token;
+                                // Markdown rendering and syntax highlighting
+                                contentDiv.innerHTML = formatMarkdown(fullText);
+                                contentDiv.querySelectorAll('pre code').forEach((block) => {
+                                    hljs.highlightElement(block);
+                                });
+                                chatHistory.scrollTop = chatHistory.scrollHeight;
+                            } catch (e) {
+                                // Ignore json parse errors for incomplete chunks
+                            }
+                        }
+                    }
+                }
+
+                // Record final response
+                chatMessages.push({ role: 'assistant', content: fullText });
+
+            } catch (error) {
+                console.error("Error communicating with model:", error);
+                contentDiv.classList.remove('typing-bubble');
+                contentDiv.innerHTML = `<span style="color: #ef4444;"><i class="fa-solid fa-triangle-exclamation"></i> Error: Failed to communicate with local server. Ensure './serve_mlx.sh' is running and active.</span>`;
+            } finally {
+                // Re-enable UI
+                userInput.disabled = false;
+                sendBtn.disabled = false;
+                userInput.focus();
+            }
+        });
+
+        // Clear chat
+        clearChatBtn.addEventListener('click', () => {
+            chatHistory.innerHTML = '';
+            chatMessages = [];
+            // Restore welcome screen
+            const welcome = document.createElement('div');
+            welcome.className = 'welcome-screen';
+            welcome.id = 'welcome-screen';
+            welcome.innerHTML = `
+                <div class="welcome-header">
+                    <h3>M4 Max LLM Playground</h3>
+                    <p>Ask anything. Your data stays completely offline, processed locally on-device.</p>
+                </div>
+                <div class="suggestion-grid">
+                    <div class="suggestion-card" onclick="usePrompt('Write a fast Fibonacci function in Python.')">
+                        <i class="fa-solid fa-code"></i>
+                        <h4>Coding Help</h4>
+                        <p>Write a fast Fibonacci function in Python.</p>
+                    </div>
+                    <div class="suggestion-card" onclick="usePrompt('Explain unified memory on Apple Silicon.')">
+                        <i class="fa-solid fa-microchip"></i>
+                        <h4>Tech Concept</h4>
+                        <p>Explain unified memory on Apple Silicon.</p>
+                    </div>
+                </div>
+            `;
+            chatHistory.appendChild(welcome);
+        });
+
+        // Append Message helper
+        function appendMessage(role, text, isTyping = false) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${role}`;
+            
+            const avatarDiv = document.createElement('div');
+            avatarDiv.className = 'message-avatar';
+            avatarDiv.innerHTML = role === 'user' ? '<i class="fa-regular fa-user"></i>' : '<i class="fa-solid fa-bolt"></i>';
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            
+            if (isTyping) {
+                contentDiv.classList.add('typing-bubble');
+                contentDiv.innerHTML = `
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                `;
+            } else {
+                contentDiv.innerHTML = formatMarkdown(text);
+                contentDiv.querySelectorAll('pre code').forEach((block) => {
+                    hljs.highlightElement(block);
+                });
+            }
+            
+            msgDiv.appendChild(avatarDiv);
+            msgDiv.appendChild(contentDiv);
+            chatHistory.appendChild(msgDiv);
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+            
+            return msgDiv;
+        }
+
+        // Configure marked options for GFM and auto line breaks
+        marked.setOptions({
+            breaks: true,
+            gfm: true
+        });
+
+        // Use marked markdown parser for clean rendering
+        function formatMarkdown(text) {
+            try {
+                return marked.parse(text);
+            } catch (e) {
+                // Fallback to basic escaping if marked fails
+                return text
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/\n/g, "<br>");
+            }
+        }
+    </script>
+</body>
+</html>
